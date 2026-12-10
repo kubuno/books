@@ -155,6 +155,11 @@ async fn main() -> Result<()> {
         .context("Migrations")?;
     }
 
+    kubuno_books::services::demo::init(settings.demo_mode);
+    if settings.demo_mode {
+        tracing::warn!("DEMO MODE: no online metadata, no cover download from a URL");
+    }
+
     let http = Client::new();
 
     let storage = kubuno_storage::LocalStorage::new(&settings.storage.local_path)

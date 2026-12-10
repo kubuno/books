@@ -74,7 +74,14 @@ pub fn build(state: AppState) -> Router {
     Router::new()
         // Health (no auth)
         .route("/health", get(health::health))
+        // Module info for the web UI (demo flag).
+        .route("/settings", get(|axum::extract::State(s): axum::extract::State<AppState>| async move {
+            axum::Json(serde_json::json!({ "module": "books", "demo": s.settings.demo_mode }))
+        }))
         .nest("/", authed)
+        // Demo mode: refuse every route that reaches a third party. A no-op
+        // unless `demo_mode` is set.
+        .layer(axum::middleware::from_fn_with_state(state.clone(), crate::services::demo::demo_guard))
         .layer(TraceLayer::new_for_http())
         .layer(CorsLayer::permissive())
         .with_state(state)

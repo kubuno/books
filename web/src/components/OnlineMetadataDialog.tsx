@@ -4,6 +4,7 @@ import { FloatingWindow, Button, Input, Checkbox } from '@ui'
 import { Globe, Search, BookOpen } from 'lucide-react'
 import { searchOnlineMetadata, type OnlineMetadataResult } from '../api'
 import { LoadingState, EmptyState } from './shared'
+import { useBooksDemo, DemoNotice } from '../demo'
 
 interface Props {
   /** Initial query (usually title + first author). */
@@ -19,6 +20,7 @@ interface Props {
  */
 export default function OnlineMetadataDialog({ initialQuery, onClose, onApply }: Props) {
   const { t } = useTranslation('books')
+  const demo = useBooksDemo()
   const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<OnlineMetadataResult[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -48,6 +50,7 @@ export default function OnlineMetadataDialog({ initialQuery, onClose, onApply }:
       backdrop
     >
       <div className="flex h-full flex-col p-5" data-module="books">
+        {demo && <DemoNotice />}
         <div className="flex items-end gap-2">
           <Input
             label={t('books_online_query')}
@@ -58,12 +61,14 @@ export default function OnlineMetadataDialog({ initialQuery, onClose, onApply }:
             }}
             className="flex-1"
             autoFocus
+            disabled={demo}
           />
           <Button
             variant="primary"
             icon={<Search className="h-4 w-4" />}
             onClick={runSearch}
             loading={searching}
+            disabled={demo}
           >
             {t('books_online_search')}
           </Button>

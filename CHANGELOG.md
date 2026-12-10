@@ -9,6 +9,14 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+### Added
+
+- Demo mode (`KUBUNO_DEMO_MODE=1`, handed down by the core on a public demo): online metadata search (Open Library, Google Books, Wikipedia), applying an online result, cover download from a URL and the automatic series enrichment are disabled (403 `DEMO_DISABLED`). The online metadata dialogs explain why.
+
+### Security
+
+- Cover downloads from a client-supplied URL now resolve the host and refuse internal, loopback, link-local and VPN addresses, re-check every redirect, pin the connection to the validated address and cap the image size.
+
 ## [0.1.10] - 2026-12-10
 
 ### Changed

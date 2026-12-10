@@ -23,6 +23,10 @@ pub struct Candidate {
 const UA: &str = "KubunoBooks/0.1 (+https://github.com/kubuno/books)";
 
 pub async fn search(state: &AppState, query: &str) -> Vec<Candidate> {
+    // Demo: no outbound lookup.
+    if crate::services::demo::enabled() {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     if let Ok(v) = openlibrary(state, query).await {
         out.extend(v);
@@ -150,6 +154,10 @@ pub struct SeriesCandidate {
 /// member-book title / author used to disambiguate. Tries Wikipedia (fr then en) +
 /// Google Books. Returns ranked candidates (richest description first).
 pub async fn search_series(state: &AppState, name: &str, hint: Option<&str>) -> Vec<SeriesCandidate> {
+    // Demo: no outbound lookup.
+    if crate::services::demo::enabled() {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     for lang in ["fr", "en"] {
         if let Ok(Some(c)) = wikipedia_series(state, lang, name).await {
@@ -207,13 +215,40 @@ async fn wikipedia_series(state: &AppState, lang: &str, name: &str) -> Result<Op
     }))
 }
 
+/// Largest cover image accepted from a remote URL.
+const MAX_COVER_BYTES: usize = 10 * 1024 * 1024;
+
+/// Fetches an image from a user-supplied URL, safely: the host is resolved and
+/// refused when it is internal, every redirect is re-checked, the connection is
+/// pinned to the validated address, and the size is capped. `None` on any
+/// failure (the cover is best-effort).
+async fn fetch_image(url: &str) -> Option<Vec<u8>> {
+    if crate::services::demo::enabled() {
+        return None;
+    }
+    let resp = match crate::services::net_guard::guarded_get(
+        url,
+        &[(reqwest::header::USER_AGENT, UA)],
+        Some(std::time::Duration::from_secs(10)),
+    )
+    .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!(error = %e, "Cover download refused or failed");
+            return None;
+        }
+    };
+    if !resp.status().is_success() || resp.content_length().is_some_and(|n| n as usize > MAX_COVER_BYTES) {
+        return None;
+    }
+    let bytes = resp.bytes().await.ok()?;
+    (bytes.len() <= MAX_COVER_BYTES).then(|| bytes.to_vec())
+}
+
 /// Download an image URL and store it as a series' custom cover (best-effort).
 pub async fn download_series_cover(state: &AppState, series_id: uuid::Uuid, url: &str) -> bool {
-    let Ok(resp) = state.http.get(url).header("User-Agent", UA).timeout(std::time::Duration::from_secs(10)).send().await else {
-        return false;
-    };
-    let Ok(bytes) = resp.bytes().await else { return false };
-    let raw = bytes.to_vec();
+    let Some(raw) = fetch_image(url).await else { return false };
     let jpg = match tokio::task::spawn_blocking(move || crate::services::decode::thumbnail(&raw, 480)).await {
         Ok(Ok(j)) => j,
         _ => return false,
@@ -280,11 +315,7 @@ pub async fn enrich_library_series(state: &AppState, library_id: uuid::Uuid) {
 
 /// Download an image URL and store it as a book's custom cover (best-effort).
 pub async fn download_cover(state: &AppState, book_id: uuid::Uuid, url: &str) -> bool {
-    let Ok(resp) = state.http.get(url).header("User-Agent", UA).timeout(std::time::Duration::from_secs(10)).send().await else {
-        return false;
-    };
-    let Ok(bytes) = resp.bytes().await else { return false };
-    let raw = bytes.to_vec();
+    let Some(raw) = fetch_image(url).await else { return false };
     let jpg = match tokio::task::spawn_blocking(move || crate::services::decode::thumbnail(&raw, 480)).await {
         Ok(Ok(j)) => j,
         _ => return false,
