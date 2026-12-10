@@ -9,6 +9,8 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-10
+
 ### Added
 
 - Demo mode (`KUBUNO_DEMO_MODE=1`, handed down by the core on a public demo): online metadata search (all external catalogues), applying an online result, cover download from a URL and the automatic series enrichment are disabled (403 `DEMO_DISABLED`). The online metadata dialogs explain why.
@@ -207,7 +209,8 @@ number at release time, and CI publishes that section as the GitHub Release note
 - Default application background token aligned with the core (`--body-bg` `#f8fafd`). Only
   visible when the module runs standalone: inside the shell the active theme sets it.
 
-[Unreleased]: https://github.com/kubuno/books/compare/v0.1.10...HEAD
+[Unreleased]: https://github.com/kubuno/books/compare/v0.1.11...HEAD
+[0.1.11]: https://github.com/kubuno/books/releases/tag/v0.1.11
 [0.1.10]: https://github.com/kubuno/books/releases/tag/v0.1.10
 [0.1.9]: https://github.com/kubuno/books/releases/tag/v0.1.9
 [0.1.8]: https://github.com/kubuno/books/releases/tag/v0.1.8
