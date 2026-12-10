@@ -17,6 +17,9 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 - Cover downloads from a client-supplied URL now resolve the host and refuse internal, loopback, link-local and VPN addresses, re-check every redirect, pin the connection to the validated address and cap the image size.
 
+### Fixed
+- `build_kbpkg.sh` no longer fails on Windows (Git Bash) with "Système non pris en charge : Windows_NT": the `OS` environment variable that Windows sets is now recognised (as are MINGW/MSYS/Cygwin `uname` values) and maps to the `windows` target.
+
 ## [0.1.10] - 2026-12-10
 
 ### Changed
